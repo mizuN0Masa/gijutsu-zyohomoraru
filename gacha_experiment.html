@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ガチャ実験 – 脳のごほうびセンター</title>
+<style>
+:root {
+  --bg: #0A0A14;
+  --panel: #12121E;
+  --panel2: #1A1A2E;
+  --border: #2A2A4A;
+  --gold: #F0C040;
+  --gold-dim: #6A5010;
+  --blue: #5A9FE0;
+  --purple: #9B6EF0;
+  --pink: #F06090;
+  --green: #50C878;
+  --text: #E0E0F0;
+  --muted: #505080;
+  --white: #FFFFFF;
+
+  --n-color: #70B870;
+  --r-color: #5A9FE0;
+  --sr-color: #9B6EF0;
+  --ssr-color: #F0C040;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  min-height: 100vh;
+  font-family: 'Helvetica Neue', 'Hiragino Kaku Gothic ProN', sans-serif;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 60px;
+  overflow-x: hidden;
+}
+
+/* ── Stars background ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 55% 15%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 75% 45%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 90% 75%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 20% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 65% 90%, rgba(255,255,255,0.2) 0%, transparent 100%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Header ── */
+.header {
+  position: relative; z-index: 1;
+  width: 100%; padding: 18px 20px 14px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(90,60,160,0.2) 0%, transparent 100%);
+}
+.header-eyebrow { font-size: 10px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.header-title {
+  font-size: 24px; font-weight: 900; letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+.header-sub { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+
+/* ── Tabs ── */
+.tabs {
+  position: relative; z-index: 1;
+  display: flex; margin: 14px 16px 0;
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border);
+  width: calc(100% - 32px); max-width: 480px;
+}
+.tab {
+  flex: 1; padding: 13px 8px;
+  background: var(--panel); color: var(--muted);
+  border: none; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  font-family: inherit; line-height: 1.3;
+}
+.tab.active-a { background: rgba(80,200,120,0.15); color: var(--n-color); }
+.tab.active-b { background: rgba(155,110,240,0.15); color: var(--purple); }
+.tab:first-child { border-right: 1px solid var(--border); }
+
+/* ── Desc ── */
+.desc {
+  position: relative; z-index: 1;
+  margin: 10px 16px 0; padding: 12px 16px;
+  background: var(--panel); border-radius: 10px;
+  font-size: 13px; line-height: 1.7;
+  width: calc(100% - 32px); max-width: 480px;
+  border-left: 3px solid var(--n-color);
+}
+.desc.b-desc { border-left-color: var(--purple); }
+.desc strong { color: var(--gold); }
+
+/* ── Main ── */
+.main {
+  position: relative; z-index: 1;
+  margin: 14px 16px 0;
+  width: calc(100% - 32px); max-width: 480px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* ── Prob table ── */
+.prob-block {
+  background: var(--panel); border-radius: 10px;
+  border: 1px solid var(--border); overflow: hidden;
+}
+.prob-header {
+  padding: 8px 14px;
+  background: rgba(155,110,240,0.12);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px; color: var(--purple);
+  letter-spacing: 2px; font-weight: 700;
+  text-transform: uppercase;
+}
+.prob-row {
+  display: flex; align-items: center;
+  padding: 8px 14px; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 13px;
+}
+.prob-row:last-child { border-bottom: none; }
+.rarity-pill {
+  min-width: 36px; padding: 2px 8px;
+  border-radius: 4px; font-size: 12px;
+  font-weight: 900; text-align: center; letter-spacing: 1px;
+}
+.prob-name { flex: 1; font-size: 12px; }
+.prob-bar-wrap { width: 56px; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; }
+.prob-bar-fill { height: 100%; border-radius: 2px; }
+.prob-pct { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 32px; text-align: right; }
+
+/* ── Card stage ── */
+.card-stage {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 12px;
+  min-height: 180px; justify-content: center;
+}
+
+.card-wrap {
+  width: 120px; height: 168px;
+  position: relative;
+  perspective: 600px;
+}
+.card {
+  width: 100%; height: 100%;
+  border-radius: 12px;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+.card.flipped { transform: rotateY(180deg); }
+.card-face {
+  position: absolute; inset: 0;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+
+/* Card back */
+.card-back {
+  background: linear-gradient(145deg, #1E1E38, #14142A);
+  border: 2px solid var(--border);
+}
+.card-back-art {
+  width: 100%; height: 100%; border-radius: 10px;
+  background:
+    repeating-linear-gradient(45deg, rgba(90,60,160,0.08) 0, rgba(90,60,160,0.08) 1px, transparent 1px, transparent 10px),
+    repeating-linear-gradient(-45deg, rgba(90,60,160,0.08) 0, rgba(90,60,160,0.08) 1px, transparent 1px, transparent 10px);
+  display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px;
+}
+.card-back-symbol { font-size: 36px; opacity: 0.35; }
+.card-back-text { font-size: 9px; color: rgba(255,255,255,0.2); letter-spacing: 3px; text-transform: uppercase; }
+
+/* Card front */
+.card-front {
+  transform: rotateY(180deg);
+  border: 2px solid #333;
+  background: linear-gradient(160deg, #1A1A2E, #10101E);
+  padding: 10px 8px;
+  gap: 6px;
+}
+.card-art { font-size: 44px; line-height: 1; }
+.card-name { font-size: 11px; font-weight: 700; text-align: center; letter-spacing: 1px; color: var(--text); }
+.rarity-tag {
+  font-size: 9px; font-weight: 900; padding: 2px 8px;
+  border-radius: 3px; letter-spacing: 2px;
+  /* hidden in A mode via JS */
+}
+
+/* Glow states */
+.card-wrap.glow-n    .card-front { border-color: rgba(80,200,120,0.5); box-shadow: 0 0 10px rgba(80,200,120,0.2); }
+.card-wrap.glow-r    .card-front { border-color: var(--blue); box-shadow: 0 0 16px rgba(90,159,224,0.5); }
+.card-wrap.glow-sr   .card-front { border-color: var(--purple); box-shadow: 0 0 24px rgba(155,110,240,0.7); }
+.card-wrap.glow-ssr  .card-front { border-color: var(--gold); box-shadow: 0 0 36px rgba(240,192,64,0.9), 0 0 72px rgba(240,192,64,0.3); }
+
+/* Shake */
+@keyframes cardShake {
+  0%,100% { transform: translateX(0) rotate(0deg); }
+  15%  { transform: translateX(-10px) rotate(-3deg); }
+  30%  { transform: translateX(10px) rotate(3deg); }
+  45%  { transform: translateX(-7px) rotate(-2deg); }
+  60%  { transform: translateX(7px) rotate(2deg); }
+  75%  { transform: translateX(-4px) rotate(-1deg); }
+}
+.card-wrap.shaking { animation: cardShake 0.5s ease; }
+
+/* anticipation text */
+.anticipation {
+  font-size: 13px; font-weight: 700; color: var(--gold);
+  letter-spacing: 2px; opacity: 0;
+  text-shadow: 0 0 10px var(--gold);
+  transition: opacity 0.2s;
+  white-space: nowrap; min-height: 20px;
+}
+.anticipation.show { opacity: 1; animation: antPulse 0.4s ease infinite alternate; }
+@keyframes antPulse { from{transform:scale(1)} to{transform:scale(1.05)} }
+
+/* ── Stats ── */
+.stats-row { display: flex; gap: 8px; }
+.stat-box {
+  flex: 1; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 6px; text-align: center;
+}
+.stat-label { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+.stat-val { font-size: 22px; font-weight: 900; color: var(--gold); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ── Draw button ── */
+.draw-btn {
+  width: 100%; padding: 17px;
+  border-radius: 12px; border: none;
+  font-size: 18px; font-weight: 900;
+  letter-spacing: 2px; font-family: inherit;
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.draw-btn.a-btn {
+  background: linear-gradient(180deg, #3AAA60, #278848);
+  color: #fff;
+  box-shadow: 0 5px 0 #145A28, 0 8px 20px rgba(0,0,0,0.5);
+}
+.draw-btn.b-btn {
+  background: linear-gradient(180deg, #8B5CF6, #6D3FD0);
+  color: #fff;
+  box-shadow: 0 5px 0 #3D1F90, 0 8px 20px rgba(0,0,0,0.5);
+}
+.draw-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #145A28, 0 3px 8px rgba(0,0,0,0.5); }
+.draw-btn::after {
+  content: ''; position: absolute;
+  top: 0; left: -100%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+  animation: sheen 2.5s infinite;
+}
+@keyframes sheen { 0%{left:-100%} 40%{left:150%} 100%{left:150%} }
+
+/* ── History ── */
+.history-header {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.history-label { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+.history-clear {
+  font-size: 11px; color: var(--muted);
+  background: none; border: none; cursor: pointer;
+  font-family: inherit; padding: 2px 6px;
+  border: 1px solid var(--border); border-radius: 4px;
+}
+.history-grid {
+  display: flex; flex-wrap: wrap; gap: 5px;
+  min-height: 32px;
+}
+.hist-chip {
+  padding: 4px 10px; border-radius: 5px;
+  font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  animation: chipPop 0.25s cubic-bezier(0.3,1.6,0.7,1);
+  display: flex; align-items: center; gap: 5px;
+}
+@keyframes chipPop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+.hist-chip .chip-art { font-size: 14px; }
+.hist-chip.chip-n   { background: #0E2A0E; color: var(--n-color); border: 1px solid #1A4A1A; }
+.hist-chip.chip-r   { background: #0A1E32; color: var(--blue); border: 1px solid #1A3A5A; }
+.hist-chip.chip-sr  { background: #1A0E32; color: var(--purple); border: 1px solid #3A1A6A; }
+.hist-chip.chip-ssr { background: #2A1E00; color: var(--gold); border: 1px solid #5A4000; }
+.hist-chip.chip-plain { background: #0E200E; color: var(--n-color); border: 1px solid #1A3A1A; }
+
+/* ── Tanden badge ── */
+.tanden-badge {
+  display: none; text-align: center;
+  padding: 10px 14px; border-radius: 10px;
+  border: 2px solid var(--purple);
+  background: rgba(155,110,240,0.12);
+  font-size: 14px; font-weight: 700;
+  color: var(--purple); letter-spacing: 1px;
+  animation: tandenPop 0.4s cubic-bezier(0.3,1.5,0.7,1);
+}
+@keyframes tandenPop { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+.tanden-badge.show { display: block; }
+
+/* ── Reveal overlay ── */
+.reveal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92); z-index: 400;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 14px;
+}
+.reveal-overlay.show { display: flex; }
+
+.reveal-card {
+  width: 160px; height: 224px; border-radius: 14px;
+  background: linear-gradient(160deg, #1A1A2E, #10101E);
+  border: 3px solid #333;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 14px 10px; gap: 8px;
+  animation: revealPop 0.45s cubic-bezier(0.3,1.5,0.7,1);
+}
+@keyframes revealPop {
+  from { transform: scale(0.5) rotateY(90deg); opacity: 0; }
+  to   { transform: scale(1) rotateY(0deg); opacity: 1; }
+}
+.reveal-art { font-size: 64px; line-height: 1; }
+.reveal-name { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: 1px; text-align: center; }
+.reveal-rarity-tag {
+  font-size: 11px; font-weight: 900;
+  padding: 3px 12px; border-radius: 4px; letter-spacing: 2px;
+}
+
+.reveal-title {
+  font-size: 24px; font-weight: 900; letter-spacing: 3px;
+  animation: revealFadeUp 0.4s 0.2s both;
+}
+.reveal-sub {
+  font-size: 13px; color: var(--muted);
+  animation: revealFadeUp 0.4s 0.35s both;
+}
+.reveal-tap { font-size: 12px; color: var(--muted); margin-top: 8px; animation: revealFadeUp 0.4s 0.55s both; }
+@keyframes revealFadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* Tanden special overlay */
+.tanden-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.95); z-index: 500;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 12px;
+  animation: fadeIn 0.2s ease;
+}
+.tanden-overlay.show { display: flex; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.tanden-title {
+  font-size: 13px; color: var(--muted);
+  letter-spacing: 4px; text-transform: uppercase;
+  animation: revealFadeUp 0.4s both;
+}
+.tanden-main {
+  font-size: 28px; font-weight: 900;
+  color: var(--purple); letter-spacing: 2px;
+  text-shadow: 0 0 20px rgba(155,110,240,0.8);
+  animation: revealFadeUp 0.4s 0.15s both;
+  text-align: center; line-height: 1.3;
+}
+.tanden-after {
+  font-size: 14px; color: var(--muted);
+  animation: revealFadeUp 0.4s 0.3s both;
+  text-align: center; line-height: 1.7;
+}
+.tanden-tap { font-size: 12px; color: var(--muted); margin-top: 16px; animation: revealFadeUp 0.4s 0.5s both; }
+
+/* ── Compare ── */
+.compare-trigger {
+  display: none; margin: 14px 16px 0;
+  width: calc(100% - 32px); max-width: 480px;
+  position: relative; z-index: 1;
+}
+.compare-trigger.show { display: block; }
+
+.compare-screen {
+  display: none; margin: 14px 16px 0;
+  padding: 20px; background: var(--panel);
+  border-radius: 14px; border: 1px solid var(--border);
+  width: calc(100% - 32px); max-width: 480px;
+  animation: revealFadeUp 0.4s ease;
+  position: relative; z-index: 1;
+}
+.compare-screen.show { display: block; }
+.compare-title { font-size: 11px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 16px; text-align: center; }
+.compare-cols { display: flex; gap: 10px; margin-bottom: 14px; }
+.compare-col { flex: 1; padding: 14px 10px; border-radius: 10px; text-align: center; }
+.compare-col.a { background: rgba(80,200,120,0.08); border: 1px solid rgba(80,200,120,0.3); }
+.compare-col.b { background: rgba(155,110,240,0.08); border: 1px solid rgba(155,110,240,0.3); }
+.compare-col-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+.compare-col-num { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+.compare-col.a .compare-col-num { color: var(--n-color); }
+.compare-col.b .compare-col-num { color: var(--purple); }
+.compare-col-sub { font-size: 11px; color: var(--muted); }
+
+.insight-box {
+  background: rgba(240,192,64,0.05); border: 1px solid var(--gold-dim);
+  border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  font-size: 13px; line-height: 1.8; color: var(--text);
+}
+.insight-title { font-size: 11px; color: var(--gold); font-weight: 700; letter-spacing: 2px; margin-bottom: 8px; }
+.insight-box strong { color: var(--gold); }
+
+.q-box {
+  background: rgba(155,110,240,0.05); border: 1px solid rgba(155,110,240,0.3);
+  border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  font-size: 14px; line-height: 1.8; color: var(--text);
+}
+.q-box strong { color: var(--purple); }
+
+.btn-reset {
+  width: 100%; padding: 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--muted); font-size: 13px; font-weight: 700;
+  font-family: inherit; cursor: pointer; letter-spacing: 2px;
+  transition: all 0.2s;
+}
+.btn-reset:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ── Particles ── */
+.particles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 300; }
+.particle {
+  position: absolute; border-radius: 50%;
+  animation: pfly 0.9s ease-out forwards;
+}
+@keyframes pfly { 0%{transform:translate(0,0) scale(1);opacity:1} 100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0} }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-eyebrow">Dopamine Reward Experiment</div>
+  <div class="header-title">ガチャ実験</div>
+  <div class="header-sub">脳のごほうびセンターを体感しよう</div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active-a" id="tabA" onclick="switchMode('A')">
+    パターン A<br><small style="font-weight:400;font-size:11px">フラットガチャ</small>
+  </button>
+  <button class="tab" id="tabB" onclick="switchMode('B')">
+    パターン B<br><small style="font-weight:400;font-size:11px">レアリティガチャ</small>
+  </button>
+</div>
+
+<!-- Desc -->
+<div class="desc" id="modeDesc">
+  <strong>パターン A：</strong>どのカードも<strong>同じ確率</strong>で出ます。レアリティはありません。引きたいだけ引いてみよう。
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Prob table (B only) -->
+  <div id="probBlock" style="display:none">
+    <div class="prob-block">
+      <div class="prob-header">📊 排出確率</div>
+      <div class="prob-row">
+        <div class="rarity-pill" style="background:#0E2A0E;color:var(--n-color)">N</div>
+        <div class="prob-name" style="color:var(--n-color)">ノーマル</div>
+        <div class="prob-bar-wrap"><div class="prob-bar-fill" style="width:65%;background:var(--n-color)"></div></div>
+        <div class="prob-pct" style="color:var(--n-color)">65%</div>
+      </div>
+      <div class="prob-row">
+        <div class="rarity-pill" style="background:#0A1E32;color:var(--blue)">R</div>
+        <div class="prob-name" style="color:var(--blue)">レア</div>
+        <div class="prob-bar-wrap"><div class="prob-bar-fill" style="width:25%;background:var(--blue)"></div></div>
+        <div class="prob-pct" style="color:var(--blue)">25%</div>
+      </div>
+      <div class="prob-row">
+        <div class="rarity-pill" style="background:#1A0E32;color:var(--purple)">SR</div>
+        <div class="prob-name" style="color:var(--purple)">スーパーレア</div>
+        <div class="prob-bar-wrap"><div class="prob-bar-fill" style="width:7%;background:var(--purple)"></div></div>
+        <div class="prob-pct" style="color:var(--purple)">7%</div>
+      </div>
+      <div class="prob-row">
+        <div class="rarity-pill" style="background:#2A1E00;color:var(--gold)">SSR</div>
+        <div class="prob-name" style="color:var(--gold)">最高レア</div>
+        <div class="prob-bar-wrap"><div class="prob-bar-fill" style="width:3%;background:var(--gold)"></div></div>
+        <div class="prob-pct" style="color:var(--gold)">3%</div>
+      </div>
+      <div style="padding:10px 14px;background:rgba(240,192,64,0.06);border-top:1px solid var(--border);display:flex;align-items:center;gap:8px">
+        <span style="font-size:16px">🛡️</span>
+        <div>
+          <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:1px">天井システムあり</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">一定回数引くと <strong style="color:var(--gold)">SSR が確定</strong> します</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ceiling counter -->
+    <div id="ceilingBlock" style="background:var(--panel);border-radius:10px;border:1px solid var(--border);overflow:hidden">
+      <div style="padding:10px 14px 6px;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:2px">🛡️ 天井カウンター</div>
+        <div style="display:flex;align-items:baseline;gap:4px">
+          <span style="font-size:24px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums" id="ceilCurrent">0</span>
+          <span style="font-size:11px;color:var(--muted)">/ 30回</span>
+        </div>
+      </div>
+      <div style="padding:0 14px 12px">
+        <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
+          <div id="ceilBar" style="height:100%;width:0%;border-radius:4px;background:linear-gradient(90deg,#5A3008,var(--gold));transition:width 0.35s ease"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px;align-items:center">
+          <span style="font-size:10px;color:var(--muted)">0</span>
+          <span id="ceilNote" style="font-size:11px;color:var(--muted)">SSR確定まで あと <span id="ceilRemain" style="color:var(--gold);font-weight:700">30</span> 回</span>
+          <span style="font-size:10px;color:var(--gold)">30</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card stage -->
+  <div class="card-stage">
+    <div class="anticipation" id="anticipation">✦ 何が出る…？ ✦</div>
+    <div class="card-wrap" id="cardWrap">
+      <div class="card" id="theCard">
+        <div class="card-face card-back">
+          <div class="card-back-art">
+            <div class="card-back-symbol">✦</div>
+            <div class="card-back-text">GACHA</div>
+          </div>
+        </div>
+        <div class="card-face card-front" id="cardFront">
+          <div class="card-art" id="cardArt">🌿</div>
+          <div class="card-name" id="cardName">カード</div>
+          <div class="rarity-tag" id="rarityTag" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tanden badge -->
+  <div class="tanden-badge" id="tandenBadge"></div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">DRAWS</div>
+      <div class="stat-val" id="drawCount">0</div>
+    </div>
+    <div class="stat-box" id="statSR" style="display:none">
+      <div class="stat-label">SR以上</div>
+      <div class="stat-val" id="srCount" style="color:var(--purple)">0</div>
+    </div>
+    <div class="stat-box" id="statSSR" style="display:none">
+      <div class="stat-label">SSR</div>
+      <div class="stat-val" id="ssrCount" style="color:var(--gold)">0</div>
+    </div>
+    <div class="stat-box" id="statStreak" style="display:none">
+      <div class="stat-label">N連続</div>
+      <div class="stat-val" id="streakCount" style="color:var(--muted)">0</div>
+    </div>
+  </div>
+
+  <!-- Draw button -->
+  <button class="draw-btn a-btn" id="drawBtn" onclick="startDraw()">🃏 カードを引く</button>
+
+  <!-- History -->
+  <div class="history-header">
+    <div class="history-label">引いたカード</div>
+    <button class="history-clear" onclick="clearHistory()">クリア</button>
+  </div>
+  <div class="history-grid" id="histGrid"></div>
+
+</div>
+
+<!-- Compare trigger -->
+<div class="compare-trigger" id="compareTrigger">
+  <button class="draw-btn b-btn" style="font-size:15px;letter-spacing:2px" onclick="showCompare()">
+    📊 AとBの体験を比べる
+  </button>
+</div>
+
+<!-- Compare screen -->
+<div class="compare-screen" id="compareScreen">
+  <div class="compare-title">⚡ 実験まとめ</div>
+  <div class="compare-cols">
+    <div class="compare-col a">
+      <div class="compare-col-label">PATTERN A</div>
+      <div class="compare-col-num" id="cmpA">—</div>
+      <div class="compare-col-sub">回引いた</div>
+    </div>
+    <div class="compare-col b">
+      <div class="compare-col-label">PATTERN B</div>
+      <div class="compare-col-num" id="cmpB">—</div>
+      <div class="compare-col-sub">回引いた</div>
+    </div>
+  </div>
+  <div class="insight-box">
+    <div class="insight-title">💡 この実験のしくみ</div>
+    AもBも<strong>同じカード</strong>が入っています。カード自体に違いはありません。<br><br>
+    違うのは「<strong>レアリティという概念があるかどうか</strong>」と「<strong>排出確率がランダムかどうか</strong>」だけ。<br><br>
+    それだけで、多くの人はパターンBをより多く引きたくなります。<br>
+    これが脳の<strong>ドーパミン報酬系</strong>の仕組みです。SNSの通知やおすすめ動画と<strong>まったく同じ原理</strong>です。
+  </div>
+  <div class="q-box">
+    💭 <strong>考えてみよう：</strong><br>
+    AとB、どちらをもっと引きたいと感じた？<br>それはなぜだと思う？カード自体は同じなのに。
+  </div>
+  <button class="btn-reset" onclick="resetAll()">🔄 もう一度やる</button>
+</div>
+
+<!-- Reveal overlay -->
+<div class="reveal-overlay" id="revealOverlay" onclick="dismissReveal()">
+  <div class="reveal-card" id="revealCard">
+    <div class="reveal-art" id="revealArt">🌿</div>
+    <div class="reveal-name" id="revealName">カード</div>
+    <div class="reveal-rarity-tag" id="revealRarityTag" style="display:none"></div>
+  </div>
+  <div class="reveal-title" id="revealTitle">カードを入手！</div>
+  <div class="reveal-sub" id="revealSub">コレクションに追加されました</div>
+  <div class="reveal-tap">タップして続ける</div>
+</div>
+
+<!-- Tanden overlay -->
+<div class="tanden-overlay" id="tandenOverlay" onclick="dismissTanden()">
+  <div class="tanden-title">✦ SPECIAL EFFECT ✦</div>
+  <div class="tanden-main" id="tandenMain">10連N後のSR！</div>
+  <div class="tanden-after" id="tandenAfter">N が続いた後にSRが出た！<br>このときの気持ち、覚えておいて。</div>
+  <div class="tanden-tap">タップして続ける</div>
+</div>
+
+<!-- Ceiling overlay -->
+<div class="tanden-overlay" id="ceilingOverlay" onclick="dismissCeiling()" style="z-index:600">
+  <div class="tanden-title">&#x1F6E1;&#xFE0F; 天井到達</div>
+  <div class="tanden-main" id="ceilMain" style="color:var(--gold);font-size:22px">30回目でSSR確定！</div>
+  <div class="tanden-after" id="ceilAfter" style="color:var(--text)">
+    30回引いたので、<strong style="color:var(--gold)">SSRが確定</strong>されました。<br><br>
+    「いつか必ず出る」とわかっていても<br>引き続けてしまった。<br>この気持ち、なぜだと思う？
+  </div>
+  <div class="tanden-tap">タップして続ける</div>
+</div>
+
+<div class="particles" id="particles"></div>
+
+<script>
+// ── Card pool (same cards for both modes) ──
+const CARD_POOL = [
+  { art:'🌿', name:'シダのカード',   id:'fern'   },
+  { art:'🌊', name:'波のカード',     id:'wave'   },
+  { art:'🔥', name:'炎のカード',     id:'fire'   },
+  { art:'⚡', name:'雷のカード',     id:'thunder'},
+  { art:'🌙', name:'月のカード',     id:'moon'   },
+  { art:'⭐', name:'星のカード',     id:'star'   },
+  { art:'🌸', name:'桜のカード',     id:'sakura' },
+  { art:'🦋', name:'蝶のカード',     id:'butter' },
+  { art:'🐉', name:'龍のカード',     id:'dragon' },
+  { art:'💎', name:'宝石のカード',   id:'gem'    },
+  { art:'🗡️', name:'剣のカード',    id:'sword'  },
+  { art:'🦅', name:'鷹のカード',     id:'eagle'  },
+];
+
+// Rarity assignment for B mode (by weight)
+const RARITIES_B = [
+  { rarity:'N',   weight:65, color:'var(--n-color)',  bg:'#0E2A0E', glow:'glow-n',   chipCls:'chip-n'   },
+  { rarity:'R',   weight:25, color:'var(--blue)',     bg:'#0A1E32', glow:'glow-r',   chipCls:'chip-r'   },
+  { rarity:'SR',  weight:9,  color:'var(--purple)',   bg:'#1A0E32', glow:'glow-sr',  chipCls:'chip-sr'  },
+  { rarity:'SSR', weight:1,  color:'var(--gold)',     bg:'#2A1E00', glow:'glow-ssr', chipCls:'chip-ssr' },
+];
+
+let mode = 'A';
+let drawsA = 0, drawsB = 0;
+let srCount = 0, ssrCount = 0;
+let isAnimating = false;
+let nStreak = 0; // consecutive N in B mode
+let tandenPending = null;
+let revealPending = null;
+let hasDrawnA = false;
+const CEILING = 30;
+let ceilCount = 0; // draws since last SSR in B mode
+
+function switchMode(m) {
+  if (isAnimating) return;
+  mode = m;
+
+  document.getElementById('tabA').className = 'tab' + (m==='A' ? ' active-a' : '');
+  document.getElementById('tabB').className = 'tab' + (m==='B' ? ' active-b' : '');
+  document.getElementById('probBlock').style.display = m==='B' ? '' : 'none';
+  document.getElementById('modeDesc').className = 'desc' + (m==='B' ? ' b-desc' : '');
+  document.getElementById('modeDesc').innerHTML = m==='A'
+    ? '<strong>パターン A：</strong>どのカードも<strong>同じ確率</strong>で出ます。レアリティはありません。引きたいだけ引いてみよう。'
+    : '<strong>パターン B：</strong>N〜SSRまでレアリティがあります。<strong>SSRは3%。</strong>何回引いたら出るかな？';
+  document.getElementById('drawBtn').className = 'draw-btn ' + (m==='A' ? 'a-btn' : 'b-btn');
+  document.getElementById('statSR').style.display   = m==='B' ? '' : 'none';
+  document.getElementById('statSSR').style.display  = m==='B' ? '' : 'none';
+  document.getElementById('statStreak').style.display = m==='B' ? '' : 'none';
+
+  // Reset counts for this mode
+  if (m === 'B') { srCount = 0; ssrCount = 0; nStreak = 0; ceilCount = 0; updateCeilingUI(); }
+  document.getElementById('drawCount').textContent = m==='A' ? drawsA : drawsB;
+  document.getElementById('srCount').textContent = '0';
+  document.getElementById('ssrCount').textContent = '0';
+  document.getElementById('streakCount').textContent = '0';
+  document.getElementById('histGrid').innerHTML = '';
+  document.getElementById('tandenBadge').className = 'tanden-badge';
+  resetCardDisplay();
+
+  if (m==='B' && hasDrawnA) {
+    document.getElementById('compareTrigger').classList.add('show');
+  }
+}
+
+function weightedRandom(arr) {
+  const total = arr.reduce((s,r) => s+r.weight, 0);
+  let rand = Math.random() * total;
+  for (const r of arr) { rand -= r.weight; if (rand <= 0) return r; }
+  return arr[arr.length-1];
+}
+
+function startDraw() {
+  if (isAnimating) return;
+  isAnimating = true;
+  document.getElementById('tandenBadge').className = 'tanden-badge';
+
+  // Pick card
+  const card = CARD_POOL[Math.floor(Math.random() * CARD_POOL.length)];
+
+  if (mode === 'A') {
+    // Instant reveal – no anticipation
+    doReveal(card, null);
+  } else {
+    // Ceiling check: force SSR at CEILING draws
+    let rar;
+    if (ceilCount + 1 >= CEILING) {
+      rar = RARITIES_B.find(r => r.rarity === 'SSR');
+      ceilCount = 0;
+      setTimeout(() => {
+        document.getElementById('ceilingOverlay').classList.add('show');
+      }, 2000);
+    } else {
+      ceilCount++;
+      rar = weightedRandom(RARITIES_B);
+      if (rar.rarity === 'SSR') ceilCount = 0;
+    }
+
+    // Anticipation duration by rarity
+    const dur = rar.rarity === 'SSR' ? 1200 : rar.rarity === 'SR' ? 800 : rar.rarity === 'R' ? 400 : 200;
+
+    const wrap = document.getElementById('cardWrap');
+    wrap.className = 'card-wrap ' + rar.glow;
+
+    if (rar.rarity === 'SR' || rar.rarity === 'SSR') {
+      document.getElementById('anticipation').classList.add('show');
+      wrap.classList.add('shaking');
+      setTimeout(() => wrap.classList.remove('shaking'), 500);
+    }
+
+    setTimeout(() => {
+      document.getElementById('anticipation').classList.remove('show');
+      doReveal(card, rar);
+    }, dur);
+  }
+}
+
+function doReveal(card, rar) {
+  // Update small card on stage
+  document.getElementById('cardArt').textContent  = card.art;
+  document.getElementById('cardName').textContent = card.name;
+  const rtag = document.getElementById('rarityTag');
+  if (mode === 'B' && rar) {
+    rtag.style.display = '';
+    rtag.textContent = rar.rarity;
+    rtag.style.background = rar.bg;
+    rtag.style.color = rar.color;
+    document.getElementById('cardFront').style.borderColor = rar.color;
+  } else {
+    rtag.style.display = 'none';
+    document.getElementById('cardFront').style.borderColor = 'rgba(80,200,120,0.4)';
+  }
+
+  document.getElementById('theCard').classList.add('flipped');
+  setTimeout(() => showRevealOverlay(card, rar), 350);
+}
+
+function showRevealOverlay(card, rar) {
+  // Big overlay card
+  document.getElementById('revealArt').textContent  = card.art;
+  document.getElementById('revealName').textContent = card.name;
+
+  const rTag = document.getElementById('revealRarityTag');
+  const rc   = document.getElementById('revealCard');
+  const rTitle = document.getElementById('revealTitle');
+  const rSub   = document.getElementById('revealSub');
+
+  if (mode === 'B' && rar) {
+    rTag.style.display = '';
+    rTag.textContent = rar.rarity;
+    rTag.style.background = rar.bg;
+    rTag.style.color = rar.color;
+    rc.style.borderColor = rar.color;
+    rc.style.boxShadow = rar.rarity === 'SSR' ? '0 0 40px rgba(240,192,64,0.8)' : rar.rarity === 'SR' ? '0 0 24px rgba(155,110,240,0.7)' : 'none';
+    rTitle.style.color = rar.color;
+    rTitle.textContent = rar.rarity === 'SSR' ? '🌟 SSR 出現！！' : rar.rarity === 'SR' ? '⚡ SR 出現！' : rar.rarity === 'R' ? '💧 R カード' : 'カードを入手';
+    rSub.textContent   = rar.rarity === 'SSR' ? '確率3%！おめでとう！！' : rar.rarity === 'SR' ? '確率7%！当たり！' : 'コレクションに追加されました';
+  } else {
+    rTag.style.display = 'none';
+    rc.style.borderColor = 'rgba(80,200,120,0.5)';
+    rc.style.boxShadow = 'none';
+    rTitle.style.color = 'var(--n-color)';
+    rTitle.textContent = 'カードを入手！';
+    rSub.textContent   = 'コレクションに追加されました';
+  }
+
+  // Update stats
+  if (mode === 'A') { drawsA++; hasDrawnA = true; }
+  else              { drawsB++; }
+  document.getElementById('drawCount').textContent = mode==='A' ? drawsA : drawsB;
+  if (mode === 'B') updateCeilingUI();
+
+  if (mode === 'B' && rar) {
+    if (rar.rarity === 'SR' || rar.rarity === 'SSR') { srCount++; document.getElementById('srCount').textContent = srCount; }
+    if (rar.rarity === 'SSR') { ssrCount++; document.getElementById('ssrCount').textContent = ssrCount; }
+
+    // N streak logic
+    if (rar.rarity === 'N') {
+      nStreak++;
+    } else {
+      // Check tanden: N streak ≥ 8 before non-N
+      if (nStreak >= 8 && (rar.rarity === 'SR' || rar.rarity === 'SSR')) {
+        revealPending = { card, rar };
+        setTimeout(() => {
+          document.getElementById('revealOverlay').classList.remove('show');
+          showTandenOverlay(nStreak, rar);
+        }, 1200);
+        nStreak = 0;
+        document.getElementById('streakCount').textContent = nStreak;
+        addHistory(card, rar);
+        if (rar.rarity === 'SSR') spawnParticles(30, '#F0C040');
+        else spawnParticles(16, '#9B6EF0');
+
+        document.getElementById('revealOverlay').classList.add('show');
+        if (mode==='B' && hasDrawnA) document.getElementById('compareTrigger').classList.add('show');
+        return; // will be dismissed differently
+      }
+      nStreak = 0;
+    }
+    document.getElementById('streakCount').textContent = nStreak;
+  }
+
+  addHistory(card, rar);
+  if (mode === 'B' && rar) {
+    if (rar.rarity === 'SSR') spawnParticles(30, '#F0C040');
+    else if (rar.rarity === 'SR') spawnParticles(16, '#9B6EF0');
+  }
+
+  document.getElementById('revealOverlay').classList.add('show');
+  if (mode==='B' && hasDrawnA) document.getElementById('compareTrigger').classList.add('show');
+}
+
+function dismissReveal() {
+  document.getElementById('revealOverlay').classList.remove('show');
+  setTimeout(() => { resetCardDisplay(); isAnimating = false; }, 100);
+}
+
+function showTandenOverlay(streak, rar) {
+  const main = streak + '連続N の後、' + rar.rarity + ' 出現！！';
+  document.getElementById('tandenMain').textContent = main;
+  document.getElementById('tandenAfter').innerHTML =
+    streak + '回ハズレが続いた後にやっと<strong style="color:' + (rar.rarity==='SSR'?'var(--gold)':'var(--purple)') + '">' + rar.rarity + '</strong>が出た！<br>このときのドキドキした気持ち、<br>どこから来たと思う？';
+  document.getElementById('tandenOverlay').classList.add('show');
+  spawnParticles(24, rar.rarity==='SSR' ? '#F0C040' : '#9B6EF0');
+}
+
+function dismissTanden() {
+  document.getElementById('tandenOverlay').classList.remove('show');
+
+  // Show tanden badge in history
+  if (revealPending) {
+    const badge = document.getElementById('tandenBadge');
+    badge.textContent = '⚡ ' + (revealPending.rar?.rarity || '') + ' が' + document.getElementById('streakCount').textContent + '連N後に出現！';
+    // already reset nStreak
+    badge.className = 'tanden-badge show';
+    revealPending = null;
+  }
+
+  setTimeout(() => { resetCardDisplay(); isAnimating = false; }, 100);
+}
+
+function resetCardDisplay() {
+  const wrap = document.getElementById('cardWrap');
+  wrap.className = 'card-wrap';
+  document.getElementById('theCard').classList.remove('flipped');
+  document.getElementById('anticipation').classList.remove('show');
+}
+
+function addHistory(card, rar) {
+  const grid = document.getElementById('histGrid');
+  const chip = document.createElement('div');
+  if (mode === 'B' && rar) {
+    chip.className = 'hist-chip ' + rar.chipCls;
+    chip.innerHTML = '<span class="chip-art">' + card.art + '</span>' + rar.rarity;
+  } else {
+    chip.className = 'hist-chip chip-plain';
+    chip.innerHTML = '<span class="chip-art">' + card.art + '</span>';
+  }
+  grid.insertBefore(chip, grid.firstChild);
+  if (grid.children.length > 20) grid.removeChild(grid.lastChild);
+}
+
+function clearHistory() {
+  document.getElementById('histGrid').innerHTML = '';
+}
+
+function showCompare() {
+  document.getElementById('cmpA').textContent = drawsA;
+  document.getElementById('cmpB').textContent = drawsB;
+  const cs = document.getElementById('compareScreen');
+  cs.classList.add('show');
+  cs.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function spawnParticles(count, color) {
+  const c = document.getElementById('particles');
+  const cx = window.innerWidth/2, cy = window.innerHeight/3;
+  const cols = [color, '#FFFFFF', '#9B6EF0', '#F0C040', '#5A9FE0'];
+  for (let i=0; i<count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const a = Math.PI*2*i/count + Math.random()*0.6;
+    const d = 80 + Math.random()*160;
+    const sz = 6 + Math.random()*8;
+    p.style.cssText = `left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px;background:${cols[i%cols.length]};--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d-60}px;animation-duration:${0.7+Math.random()*0.4}s`;
+    c.appendChild(p);
+    setTimeout(() => p.remove(), 1200);
+  }
+}
+
+function updateCeilingUI() {
+  const pct = Math.min(ceilCount / CEILING * 100, 100);
+  document.getElementById('ceilBar').style.width = pct + '%';
+  document.getElementById('ceilCurrent').textContent = ceilCount;
+  const remain = CEILING - ceilCount;
+  document.getElementById('ceilRemain').textContent = remain;
+  // Color shift as approaching ceiling
+  const bar = document.getElementById('ceilBar');
+  if (ceilCount >= CEILING * 0.8) {
+    bar.style.background = 'linear-gradient(90deg,#8A3008,#F0C040,#FFFFFF)';
+    document.getElementById('ceilNote').style.color = '#F0C040';
+  } else if (ceilCount >= CEILING * 0.5) {
+    bar.style.background = 'linear-gradient(90deg,#6A4010,var(--gold))';
+    document.getElementById('ceilNote').style.color = 'var(--muted)';
+  } else {
+    bar.style.background = 'linear-gradient(90deg,#5A3008,var(--gold))';
+    document.getElementById('ceilNote').style.color = 'var(--muted)';
+  }
+}
+
+function dismissCeiling() {
+  document.getElementById('ceilingOverlay').classList.remove('show');
+  setTimeout(() => { resetCardDisplay(); isAnimating = false; }, 100);
+}
+
+function resetAll() {
+  drawsA=0; drawsB=0; srCount=0; ssrCount=0; nStreak=0; ceilCount=0;
+  isAnimating=false; hasDrawnA=false; revealPending=null;
+  document.getElementById('ceilingOverlay').classList.remove('show');
+  document.getElementById('compareScreen').classList.remove('show');
+  document.getElementById('compareTrigger').classList.remove('show');
+  document.getElementById('tandenBadge').className = 'tanden-badge';
+  switchMode('A');
+}
+</script>
+</body>
+</html>
